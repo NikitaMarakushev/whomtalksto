@@ -8,7 +8,7 @@ import (
 	"whomtalksto/internal/collect"
 )
 
-const usage = "usage: whomtalksto now|watch|report"
+const usage = "usage: whomtalksto now|watch|report|merge"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -19,6 +19,8 @@ func main() {
 
 	var err error
 	switch os.Args[1] {
+	case "merge":
+		err = merge(os.Args[2:])
 	case "now":
 		err = now(c)
 	case "watch":
