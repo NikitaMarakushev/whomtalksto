@@ -50,3 +50,11 @@ go test ./...
 sudo ./bin/whomtalksto watch -interval 2s
 sqlite3 -header -column whomtalksto.db "SELECT process, dir, peer, port, seen FROM conns ORDER BY seen DESC"
 ```
+
+## Report
+
+```bash
+./bin/whomtalksto report
+./bin/whomtalksto report -format json
+./bin/whomtalksto report -format mermaid > map.mmd
+```
