@@ -9,11 +9,18 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 || os.Args[1] != "now" {
-		fmt.Fprintln(os.Stderr, "usage: whomtalksto now")
+	if len(os.Args) < 2 || (os.Args[1] != "now" && os.Args[1] != "watch") {
+		fmt.Fprintln(os.Stderr, "usage: whomtalksto now|watch")
 		os.Exit(2)
 	}
 	var c collect.Collector = collect.Proc{Root: "/proc"}
+	if os.Args[1] == "watch" {
+		if err := watch(c, os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "whomtalksto:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	conns, err := c.Collect()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "whomtalksto:", err)

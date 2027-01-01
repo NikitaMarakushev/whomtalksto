@@ -43,3 +43,10 @@ sudo ./bin/whomtalksto now
 ```bash
 go test ./...
 ```
+
+## Watch
+
+```bash
+sudo ./bin/whomtalksto watch -interval 2s
+sqlite3 -header -column whomtalksto.db "SELECT process, dir, peer, port, seen FROM conns ORDER BY seen DESC"
+```
