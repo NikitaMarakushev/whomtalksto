@@ -80,7 +80,7 @@ func connections(socks []socket, owners map[uint64]owner) []Conn {
 		if !ok {
 			o.name = "?"
 		}
-		c := Conn{Process: o.name, PID: o.pid, Dir: "out", Peer: s.Remote.Addr(), Port: s.Remote.Port()}
+		c := Conn{Process: o.name, PID: o.pid, Dir: "out", Local: s.Local.Addr(), Peer: s.Remote.Addr(), Port: s.Remote.Port()}
 		if listening[s.Local.Port()] {
 			c.Dir, c.Port = "in", s.Local.Port()
 		}

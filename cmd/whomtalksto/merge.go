@@ -10,12 +10,11 @@ import (
 	"whomtalksto/internal/store"
 )
 
-// merge принимает аргументы вида name:ip[,ip]=file.db
 func merge(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: merge name:ip[,ip]=file.db ...")
 	}
-	hosts := map[string]string{} // IP -> имя хоста
+	hosts := map[string]string{}
 	data := map[string][]store.Record{}
 
 	for _, arg := range args {
@@ -51,15 +50,15 @@ func merge(args []string) error {
 }
 
 func edges(hosts map[string]string, data map[string][]store.Record) []store.Record {
-	listeners := map[string]string{} // "host:port" -> процесс
-	outgoing := map[string]bool{}    // "from>to:port"
+	listeners := map[string]string{}
+	locals := map[string]string{}
 	for host, records := range data {
 		for _, r := range records {
-			key := fmt.Sprintf("%s:%d", host, r.Port)
 			if r.Dir == "in" {
-				listeners[key] = r.Process
-			} else if peer, ok := hosts[r.Peer]; ok {
-				outgoing[fmt.Sprintf("%s>%s:%d", host, peer, r.Port)] = true
+				listeners[fmt.Sprintf("%s:%d", host, r.Port)] = r.Process
+			}
+			if _, isHost := hosts[r.Local]; !isHost && r.Process != "?" {
+				locals[host+"|"+r.Local] = r.Process
 			}
 		}
 	}
@@ -70,20 +69,21 @@ func edges(hosts map[string]string, data map[string][]store.Record) []store.Reco
 			if addr, err := netip.ParseAddr(r.Peer); err == nil && addr.IsLoopback() {
 				continue
 			}
-			peer, known := hosts[r.Peer]
-			if !known {
-				peer = r.Peer
-			}
-			// это соединение уже видно со стороны клиента
-			if r.Dir == "in" && known && outgoing[fmt.Sprintf("%s>%s:%d", peer, host, r.Port)] {
-				continue
-			}
-			if r.Dir == "out" && known {
-				if p, ok := listeners[fmt.Sprintf("%s:%d", peer, r.Port)]; ok {
+			self, peer := host+"/"+r.Process, r.Peer
+			if name, ok := hosts[r.Peer]; ok {
+				peer = name
+				if p, ok := listeners[fmt.Sprintf("%s:%d", name, r.Port)]; ok && r.Dir == "out" {
 					peer += "/" + p
 				}
+			} else if p, ok := locals[host+"|"+r.Peer]; ok {
+				peer = host + "/" + p
 			}
-			unique[store.Record{Process: host + "/" + r.Process, Dir: r.Dir, Peer: peer, Port: r.Port}] = true
+
+			from, to := self, peer
+			if r.Dir == "in" {
+				from, to = peer, self
+			}
+			unique[store.Record{Process: from, Dir: "out", Peer: to, Port: r.Port}] = true
 		}
 	}
 

@@ -13,17 +13,18 @@ const schema = `
 CREATE TABLE IF NOT EXISTS conns (
 	process    TEXT    NOT NULL,
 	dir        TEXT    NOT NULL,
+	local      TEXT    NOT NULL,
 	peer       TEXT    NOT NULL,
 	port       INTEGER NOT NULL,
 	seen       INTEGER NOT NULL,
 	first_seen INTEGER NOT NULL,
 	last_seen  INTEGER NOT NULL,
-	PRIMARY KEY (process, dir, peer, port)
+	PRIMARY KEY (process, dir, local, peer, port)
 )`
 
 const upsert = `
-INSERT INTO conns VALUES (?, ?, ?, ?, 1, ?, ?)
-ON CONFLICT (process, dir, peer, port)
+INSERT INTO conns VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+ON CONFLICT (process, dir, local, peer, port)
 DO UPDATE SET seen = seen + 1, last_seen = excluded.last_seen`
 
 type Store struct{ db *sql.DB }
@@ -57,7 +58,8 @@ func (s *Store) Save(conns []collect.Conn, now time.Time) error {
 		}
 		done[c] = true
 		ts := now.Unix()
-		if _, err := tx.Exec(upsert, c.Process, c.Dir, c.Peer.String(), c.Port, ts, ts); err != nil {
+
+		if _, err := tx.Exec(upsert, c.Process, c.Dir, c.Local.String(), c.Peer.String(), c.Port, ts, ts); err != nil {
 			return err
 		}
 	}

@@ -5,9 +5,10 @@ import "net/netip"
 type Conn struct {
 	Process string
 	PID     int
-	Dir     string // "in" или "out"
+	Dir     string
 	Peer    netip.Addr
-	Port    uint16 // для in локальный порт, для out удалённый
+	Local   netip.Addr
+	Port    uint16
 }
 
 type Collector interface {
