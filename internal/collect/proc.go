@@ -17,11 +17,39 @@ type owner struct {
 }
 
 func (p Proc) Collect() ([]Conn, error) {
+	owners := p.owners()
+	seen := map[string]bool{}
+	var out []Conn
+
+	dirs, err := filepath.Glob(filepath.Join(p.Root, "[0-9]*"))
+	if err != nil {
+		return nil, err
+	}
+	for _, dir := range dirs {
+		ns, err := os.Readlink(filepath.Join(dir, "ns", "net"))
+		if err != nil || seen[ns] {
+			continue
+		}
+		socks, err := readSockets(filepath.Join(dir, "net"))
+		if err != nil {
+			continue
+		}
+		seen[ns] = true
+
+		out = append(out, connections(socks, owners)...)
+	}
+	if len(seen) == 0 {
+		return nil, errors.New("no readable network namespaces")
+	}
+	return out, nil
+}
+
+func readSockets(dir string) ([]socket, error) {
 	var socks []socket
 	for _, name := range []string{"tcp", "tcp6"} {
-		f, err := os.Open(filepath.Join(p.Root, "net", name))
+		f, err := os.Open(filepath.Join(dir, name))
 		if name == "tcp6" && errors.Is(err, fs.ErrNotExist) {
-			continue // IPv6 выключен
+			continue
 		}
 		if err != nil {
 			return nil, err
@@ -33,7 +61,7 @@ func (p Proc) Collect() ([]Conn, error) {
 		}
 		socks = append(socks, s...)
 	}
-	return connections(socks, p.owners()), nil
+	return socks, nil
 }
 
 func connections(socks []socket, owners map[uint64]owner) []Conn {
